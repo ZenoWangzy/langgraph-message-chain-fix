@@ -1,0 +1,25 @@
+[project]
+name = "agent-fastapi"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "dashscope>=1.25.12",
+    "fastapi>=0.131.0",
+    "httpx>=0.28.1",
+    "langchain>=1.2.10",
+    "langchain-community>=0.4.1",
+    "langchain-mcp-adapters>=0.2.1",
+    "langchain-openai>=1.1.10",
+    "langgraph>=1.0.9",
+    "langgraph-checkpoint-postgres>=3.0.4",
+    "psycopg2-binary>=2.9.11",
+    "psycopg[binary,pool]>=3.3.3",
+    "python-dotenv>=1.2.1",
+    "python-jose>=3.5.0",
+    "python-multipart>=0.0.22",
+    "sqlmodel>=0.0.37",
+    "uvicorn[standard]>=0.41.0",
+    "websockets>=16.0",
+]
