@@ -151,7 +151,12 @@ class AgentState(TypedDict):
 async def call_llm(state: AgentState, prompt: str, tool_info: ToolInfo):
     # 让模型决定是否需要调用工具，并且将结果更新到状态里
     llm_with_tools = tool_info["llm_with_tools"]
-    messages = [SystemMessage(content=prompt)] + state["messages"]
+
+    # 构建消息列表：只在第一条是 SystemMessage 时添加
+    messages = state["messages"]
+    if not messages or not isinstance(messages[0], SystemMessage):
+        messages = [SystemMessage(content=prompt)] + messages
+
     # print("模型决定是否需要调用工具==messages", messages)
     response = await llm_with_tools.ainvoke(messages)
     # print("模型决定是否需要调用工具==response", response)
@@ -169,50 +174,56 @@ async def safe_ainvoke(tool: Any, args: Any):
 
 async def call_tool(state: AgentState, tool_info: ToolInfo) -> Any:
     """
-    # 执行工具调用，然后将结果更新到状态里
-    tools_by_name = tool_info["tools_by_name"]
-    # # 取对话里的最后一条
-    last_message = cast(AIMessage, state["messages"][-1])
-    # print("执行工具调用=============last_message", last_message)
-    tasks = [
-        tools_by_name[tool_call["name"]].ainvoke(tool_call["args"])
-        for tool_call in last_message.tool_calls
-    ]
-    # print("执行工具调用=============tasks", tasks)
-    # 并发执行所有工具，业就是让模型一次性执行多个工具，
-    results = await asyncio.gather(*tasks)
-    # print("执行工具调用=============results", results)
-    tool_messages = [
-        ToolMessage(content=str(result), tool_call_id=tool_call["id"])
-        for result, tool_call in zip(results, last_message.tool_calls)
-    ]
-    return {"messages": tool_messages}
+    执行工具调用，确保每个 tool_call 都有对应的 ToolMessage 响应。
+    即使工具不存在或执行失败，也会生成包含错误信息的 ToolMessage。
+    这是 LangGraph 的最佳实践：保持消息序列完整性。
     """
     tools_by_name = tool_info["tools_by_name"]
     last_message = cast(AIMessage, state["messages"][-1])
 
-    tasks = [
-        safe_ainvoke(tools_by_name[tool_call["name"]], tool_call["args"])
-        for tool_call in last_message.tool_calls
-    ]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-
     tool_messages = []
-    for tool_call, result in zip(last_message.tool_calls, results):
-        content = (
-            f"工具执行失败: {repr(result)}"
-            if isinstance(result, Exception)
-            else str(result)
+    for tool_call in last_message.tool_calls:
+        tool_name = tool_call["name"]
+        tool = tools_by_name.get(tool_name)  # 使用 .get() 安全获取
+
+        # 情况1: 工具不存在
+        if tool is None:
+            tool_messages.append(
+                ToolMessage(
+                    content=f"错误：工具 '{tool_name}' 不存在或未正确加载",
+                    tool_call_id=tool_call["id"],
+                    name=tool_name,
+                )
+            )
+            continue
+
+        # 情况2: 工具存在，尝试执行
+        try:
+            async with semaphore:
+                result = await tool.ainvoke(tool_call["args"])
+            content = str(result)
+        except Exception as e:
+            # 情况3: 执行失败，将错误信息作为内容返回
+            content = f"工具 '{tool_name}' 执行失败: {repr(e)}"
+
+        tool_messages.append(
+            ToolMessage(
+                content=content,
+                tool_call_id=tool_call["id"],
+                name=tool_name,
+            )
         )
-        tool_messages.append(ToolMessage(content=content, tool_call_id=tool_call["id"]))
+
     return {"messages": tool_messages}
 
 
 # 定义结束逻辑
 def route_logic(state: AgentState):
     # 根据大模型的回复决定是否需要调用工具
-    last_message = cast(AIMessage, state["messages"][-1])
-    if last_message.tool_calls:
+    last_message = state["messages"][-1]
+
+    # 安全检查：只有 AIMessage 才可能有 tool_calls
+    if isinstance(last_message, AIMessage) and last_message.tool_calls:
         return "call_tool"
     else:
         return "end"

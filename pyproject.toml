@@ -1,7 +1,7 @@
 [project]
-name = "agent-fastapi"
+name = "langgraph-message-chain-fix"
 version = "0.1.0"
-description = "Add your description here"
+description = "Fix for LangGraph tool call message chain errors - ensures every tool_call has a corresponding ToolMessage"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

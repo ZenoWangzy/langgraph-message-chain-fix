@@ -1,0 +1,200 @@
+{
+  "timestamp": "2026-02-25T12:16:59+08:00",
+  "project": {
+    "name": "travel-agent-fastapi",
+    "description": "旅游规划智能体 FastAPI 后端项目",
+    "language": "Python",
+    "python_version": ">=3.13",
+    "framework": "FastAPI + LangGraph"
+  },
+  "modules": [
+    {
+      "path": "/",
+      "name": "根模块",
+      "entry": "main.py",
+      "description": "FastAPI 应用入口，生命周期管理，路由挂载",
+      "files": [
+        "main.py",
+        "database.py",
+        "state_graph.py",
+        "tool.py",
+        "tool_list.py",
+        "model_prompt.py",
+        "jwt_create.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": true,
+        "has_tests": false,
+        "has_config": true
+      }
+    },
+    {
+      "path": "controllers/",
+      "name": "控制器模块",
+      "entry": null,
+      "description": "API 路由层，处理 HTTP/WebSocket 请求",
+      "files": [
+        "__init__.py",
+        "user.py",
+        "chat.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": false,
+        "has_tests": false,
+        "has_config": false
+      },
+      "endpoints": [
+        "POST /user/user_login",
+        "POST /user/upload_image",
+        "GET /user/get_openid",
+        "WebSocket /chat/send_message"
+      ]
+    },
+    {
+      "path": "services/",
+      "name": "服务模块",
+      "entry": null,
+      "description": "业务逻辑层，LangGraph 状态机交互",
+      "files": [
+        "__init__.py",
+        "chat.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": false,
+        "has_tests": false,
+        "has_config": false
+      }
+    },
+    {
+      "path": "models/",
+      "name": "数据模型模块",
+      "entry": null,
+      "description": "SQLModel ORM 模型定义",
+      "files": [
+        "__init__.py",
+        "user.py",
+        "conversations_list.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": false,
+        "has_tests": false,
+        "has_config": false
+      },
+      "tables": [
+        "user",
+        "conversationslist"
+      ]
+    },
+    {
+      "path": "schemas/",
+      "name": "请求验证模块",
+      "entry": null,
+      "description": "Pydantic 请求体验证模型",
+      "files": [
+        "__init__.py",
+        "user.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": false,
+        "has_tests": false,
+        "has_config": false
+      }
+    },
+    {
+      "path": "core/",
+      "name": "核心模块",
+      "entry": null,
+      "description": "统一响应格式与全局中间件",
+      "files": [
+        "__init__.py",
+        "response.py",
+        "middleware.py"
+      ],
+      "coverage": {
+        "scanned": true,
+        "has_entry": false,
+        "has_tests": false,
+        "has_config": false
+      }
+    }
+  ],
+  "key_files": {
+    "entry": "main.py",
+    "config": ".env",
+    "dependencies": "pyproject.toml",
+    "state_graph": "state_graph.py",
+    "mcp_tools": "tool.py",
+    "prompts": "model_prompt.py",
+    "jwt": "jwt_create.py"
+  },
+  "external_services": [
+    {
+      "name": "阿里云 DashScope",
+      "purpose": "通义千问 LLM + MCP 工具",
+      "tools": ["WebSearch", "AmapMaps"]
+    },
+    {
+      "name": "微信小程序",
+      "purpose": "用户登录 (code2Session)",
+      "endpoint": "https://api.weixin.qq.com/sns/jscode2session"
+    },
+    {
+      "name": "腾讯地图",
+      "purpose": "路线规划",
+      "endpoint": "https://apis.map.qq.com/ws/direction/v1/driving/"
+    },
+    {
+      "name": "PostgreSQL",
+      "purpose": "数据存储 + LangGraph Checkpoint",
+      "tables": ["user", "conversationslist", "checkpoint_*"]
+    }
+  ],
+  "coverage_report": {
+    "total_files_estimated": 21,
+    "files_scanned": 21,
+    "coverage_percentage": 100,
+    "modules_documented": 7,
+    "modules_total": 7,
+    "gaps": [
+      {
+        "area": "测试",
+        "description": "缺少自动化测试框架 (pytest)",
+        "priority": "medium"
+      },
+      {
+        "area": "数据库迁移",
+        "description": "缺少 Alembic 迁移工具",
+        "priority": "low"
+      },
+      {
+        "area": "类型注解",
+        "description": "部分函数缺少返回类型注解",
+        "priority": "low"
+      }
+    ]
+  },
+  "ignored": {
+    "patterns": [
+      "__pycache__/**",
+      "*.pyc",
+      "*.pyo",
+      ".git/**",
+      ".idea/**",
+      ".venv/**",
+      "image/**"
+    ],
+    "reason": "编译缓存、IDE 配置、虚拟环境、二进制文件"
+  },
+  "truncated": false,
+  "next_steps": [
+    "添加 pytest 测试框架并编写单元测试",
+    "集成 Alembic 进行数据库版本管理",
+    "完善类型注解",
+    "添加 API 接口集成测试"
+  ]
+}
